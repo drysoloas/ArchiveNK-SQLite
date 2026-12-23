@@ -3200,7 +3200,7 @@ const Gate = {
     acts.innerHTML='';
     const add=(label,cls,fn)=>{const b=document.createElement('button');b.className='btn big '+cls;b.textContent=label;b.onclick=fn;acts.appendChild(b);};
     if(state==='pick')add('📁 Подключить базу данных','p',()=>Store.pick());
-    else if(state==='permission){add('🔑 Разрешить доступ','p',()=>Store.grantAndBoot());add('Выбрать другую папку','g',()=>Store.pick());}
+    else if(state==='permission'){add('🔑 Разрешить доступ','p',()=>Store.grantAndBoot());add('Выбрать другую папку','g',()=>Store.pick());}
     else if(state==='nofile'){add('✦ Создать базу здесь','p',()=>Store.createDb());add('Выбрать другую папку','g',()=>Store.pick());}
     else if(state==='error'){add('⟳ Повторить','p',()=>Store.boot());add('📁 Выбрать папку','g',()=>Store.pick());}
     if(hint)hint.textContent=state==='nofile'
