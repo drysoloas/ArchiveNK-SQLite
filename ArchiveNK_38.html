@@ -4515,7 +4515,7 @@ function renderStats(){
     const methods=sortedPairs(s.methods).map(([m,n])=>`<span class="org-method-chip"><i style="background:${methodColor(m)}"></i><span>${esc(m)}</span><b>${n}</b></span>`).join('');
     return `<details class="org-accordion">
       <summary class="org-accordion-head">
-        <span class="org-accordion-arrow">▶</span><span class="org-accordion-name" title="${esc(name)}">${esc(name)}</span>
+        <span class="org-accordion-arrow">▶</span><button type="button" class="org-accordion-name org-accordion-open-name" data-stats-org-open="${esc(name)}" title="Открыть реестр с фильтром по организации">${esc(name)}</button>
         <span class="org-accordion-stat"><b>${s.total}</b><small>всего</small></span>
         <span class="org-accordion-stat archived"><b>${s.archived}</b><small>в архиве</small></span>
         <span class="org-accordion-stat"><b>${p}%</b><small>передано</small></span>
@@ -5329,6 +5329,8 @@ function archivePrintRevision(){
  .org-accordion-body{padding-left:10px}
 }
 
+.org-accordion-open-name{display:block;padding:0;border:0;background:transparent;text-align:left;font:inherit;font-size:12.5px;font-weight:650;color:var(--paper);cursor:pointer}
+.org-accordion-open-name:hover{color:var(--steel);text-decoration:underline;text-underline-offset:3px}
 </style></head><body><h1>ОПИСЬ ДОКУМЕНТОВ<br>Архивное дело № ${escA(c.number)}</h1>
  <p><b>Редакция №:</b> ${r.revisionNumber}</p><p><b>Дата формирования:</b> ${escA(r.createdAt||'')}</p><p><b>Ответственный:</b> ${escA(c.responsible||'')}</p>
  <table><thead><tr><th>№</th><th>ФИО</th><th>Удостоверение</th><th>Метод</th><th>Отчёт</th><th>ID ЭДО</th></tr></thead><tbody>${tableRows}</tbody></table>
