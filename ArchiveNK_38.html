@@ -4509,30 +4509,34 @@ function renderStats(){
   }).join('');
 
   const orgEntries = sortedPairs(Object.fromEntries(Object.entries(orgStats).map(([n,v])=>[n,v.total])));
-  const allMethodChips = methodEntries.map(([m,n])=>`<span class="org-method-chip"><i style="background:${methodColor(m)}"></i><span>${esc(m)}</span><b>${n}</b></span>`).join('');
+  const allMethodChips = methodEntries.map(([m,n])=>`<div class="org-method-tile"><span class="org-method-dot" style="background:${methodColor(m)}"></span><span class="org-method-label">${esc(m)}</span><b>${n}</b></div>`).join('');
   const orgRows = orgEntries.map(([name])=>{
     const s=orgStats[name]; const p=pct(s.archived,s.total);
-    const methods=sortedPairs(s.methods).map(([m,n])=>`<span class="org-method-chip"><i style="background:${methodColor(m)}"></i><span>${esc(m)}</span><b>${n}</b></span>`).join('');
+    const methods=sortedPairs(s.methods).map(([m,n])=>`<div class="org-method-detail"><span class="org-method-dot" style="background:${methodColor(m)}"></span><span class="org-method-label">${esc(m)}</span><b>${n}</b></div>`).join('');
     return `<details class="org-accordion">
       <summary class="org-accordion-head">
-        <span class="org-accordion-arrow">▶</span><button type="button" class="org-accordion-name org-accordion-open-name" data-stats-org-open="${esc(name)}" title="Открыть реестр с фильтром по организации">${esc(name)}</button>
-        <span class="org-accordion-stat"><b>${s.total}</b><small>всего</small></span>
+        <span class="org-accordion-arrow" aria-hidden="true">⌄</span>
+        <span class="org-accordion-main"><button type="button" class="org-accordion-name" data-stats-org-open="${esc(name)}" title="Открыть реестр с фильтром по организации">${esc(name)}</button><small>Нажмите на название, чтобы открыть записи в реестре</small></span>
+        <span class="org-accordion-stat"><b>${s.total}</b><small>аттестаций</small></span>
         <span class="org-accordion-stat archived"><b>${s.archived}</b><small>в архиве</small></span>
         <span class="org-accordion-stat"><b>${p}%</b><small>передано</small></span>
       </summary>
       <div class="org-accordion-body">
+        <div class="org-accordion-body-title">Распределение по методам контроля</div>
         <div class="org-accordion-methods">${methods || '<span class="dim">Методы не указаны</span>'}</div>
-        <button type="button" class="btn s g" data-stats-org-open="${esc(name)}">Открыть записи организации в реестре</button>
+        <button type="button" class="btn s g org-open-registry" data-stats-org-open="${esc(name)}">Открыть организацию в реестре <span aria-hidden="true">↗</span></button>
       </div>
     </details>`;
   }).join('');
   const orgCard = `<section class="chart-card org-summary-card">
-    <div class="org-summary-title"><div><h3>Сводка по организациям</h3><div class="chart-sub">Состав аттестаций и передача документов в архив</div></div>
-      <div class="org-summary-total"><b>${total}</b><span>всего аттестаций</span></div>
-      <div class="org-summary-total archived"><b>${archived}</b><span>сдано в архив</span></div>
+    <div class="org-summary-title"><div><h3>Сводка по организациям</h3><div class="chart-sub">Аттестации, архив и распределение по организациям</div></div></div>
+    <div class="org-kpi-grid">
+      <div class="org-kpi"><span class="org-kpi-label">Всего аттестаций</span><b>${total}</b><span class="org-kpi-foot">в текущей выборке</span></div>
+      <div class="org-kpi archived"><span class="org-kpi-label">Сдано в архив</span><b>${archived}</b><span class="org-kpi-foot">${pct(archived,total)}% от общего количества</span></div>
+      <div class="org-kpi pending"><span class="org-kpi-label">Ожидают передачи</span><b>${pending}</b><span class="org-kpi-foot">${pct(pending,total)}% от общего количества</span></div>
     </div>
-    <div class="org-method-summary"><span class="org-method-caption">По методам контроля:</span>${allMethodChips || '<span class="dim">Нет данных</span>'}</div>
-    <div class="org-accordion-list">${orgRows}</div>
+    <div class="org-method-section"><div class="org-section-heading"><span>Методы контроля</span><small>Количество аттестаций по каждому методу</small></div><div class="org-method-summary">${allMethodChips || '<span class="dim">Нет данных</span>'}</div></div>
+    <div class="org-list-section"><div class="org-section-heading"><span>Организации</span><small>${orgEntries.length} организаций · нажмите стрелку для подробностей</small></div><div class="org-accordion-list">${orgRows}</div></div>
   </section>`;
   host.innerHTML = `<div class="stats-grid">${methodCard}${workloadCard}</div><h2 style="font:600 18px var(--fd);text-transform:uppercase;color:var(--paper);margin:26px 0 12px">По ответственным</h2>${cardsHtml}${orgCard}`;
   host.querySelectorAll('[data-stats-org-open]').forEach(btn=>{
@@ -5283,54 +5287,76 @@ function archivePrintRevision(){
  w.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Опись дела № ${escA(c.number)}</title><style>
  body{font:12pt Arial,sans-serif;margin:18mm;color:#111}h1{text-align:center;font-size:17pt;margin:0 0 18px}p{margin:6px 0}table{width:100%;border-collapse:collapse;margin-top:16px}td,th{border:1px solid #333;padding:6px;text-align:left;font-size:9.5pt}th{background:#eee}h3{margin-top:22px}pre{white-space:pre-wrap;font:10.5pt Arial,sans-serif;border:1px solid #aaa;padding:10px}@media print{body{margin:12mm}}
  
-/* Сводка организаций: компактная верхняя панель и раскрывающиеся строки */
-.org-summary-card{margin-top:14px;min-width:0}
-.org-summary-title{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
-.org-summary-title>div:first-child{flex:1 1 220px;min-width:180px}
-.org-summary-total{display:flex;align-items:baseline;gap:7px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--surf2) 80%,transparent)}
-.org-summary-total b{font:700 19px var(--fm);color:var(--paper)}
-.org-summary-total span{font-size:11px;color:var(--muted)}
-.org-summary-total.archived{border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
-.org-summary-total.archived b{color:var(--ok)}
-.org-method-summary{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:9px 0 12px;border-bottom:1px solid var(--line2)}
-.org-method-caption{font-size:11px;color:var(--muted);margin-right:4px}
-.org-method-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:color-mix(in srgb,var(--surf2) 78%,transparent);font-size:11px;line-height:1.25;min-width:0}
-.org-method-chip i{width:7px;height:7px;flex:none;border-radius:50%}
-.org-method-chip span{white-space:normal;overflow-wrap:anywhere}
-.org-method-chip b{font:700 11px var(--fm);white-space:nowrap;color:var(--paper)}
-.org-accordion-list{display:grid;gap:5px;padding-top:9px}
-.org-accordion{border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--surf2) 45%,transparent)}
-.org-accordion[open]{border-color:color-mix(in srgb,var(--steel) 48%,var(--line))}
-.org-accordion-head{display:flex;align-items:center;gap:9px;min-width:0;padding:8px 10px;cursor:pointer;list-style:none}
-.org-accordion-head::-webkit-details-marker{display:none}
-.org-accordion-arrow{font-size:9px;color:var(--steel);transition:transform .18s;flex:none}
-.org-accordion[open] .org-accordion-arrow{transform:rotate(90deg)}
-.org-accordion-name{flex:1 1 220px;min-width:0;font-size:12.5px;font-weight:650;color:var(--paper);white-space:normal;overflow-wrap:anywhere}
-.org-accordion-stat{display:flex;align-items:baseline;gap:5px;flex:none;white-space:nowrap}
-.org-accordion-stat b{font:700 12px var(--fm);color:var(--paper)}
-.org-accordion-stat small{font-size:10px;color:var(--dim)}
-.org-accordion-stat.archived b{color:var(--ok)}
-.org-accordion-body{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px 10px 27px;border-top:1px solid var(--line2);background:color-mix(in srgb,var(--surf) 45%,transparent)}
-.org-accordion-methods{display:flex;align-items:center;flex-wrap:wrap;gap:5px;flex:1 1 420px;min-width:0}
-.org-accordion-body .btn{flex:none}
-.stats-table{font-size:12px}
-.stats-table th,.stats-table td{padding:5px 8px;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.3}
-.stats-table th{font-size:9.5px;letter-spacing:.06em}
-.stats-table td{vertical-align:top}
-.stats-table td.n,.stats-table th.n{width:1%;white-space:nowrap;overflow-wrap:normal}
-.method-chip{white-space:normal;overflow-wrap:anywhere;padding:3px 7px;font-size:10.5px}
-.hbar-name{white-space:normal;overflow-wrap:anywhere;min-width:0}
-@media(max-width:760px){
- .org-summary-title{align-items:stretch}
- .org-summary-title>div:first-child{flex-basis:100%}
- .org-summary-total{flex:1 1 auto;justify-content:center}
- .org-accordion-head{flex-wrap:wrap}
- .org-accordion-name{flex-basis:100%}
- .org-accordion-body{padding-left:10px}
-}
 
-.org-accordion-open-name{display:block;padding:0;border:0;background:transparent;text-align:left;font:inherit;font-size:12.5px;font-weight:650;color:var(--paper);cursor:pointer}
-.org-accordion-open-name:hover{color:var(--steel);text-decoration:underline;text-underline-offset:3px}
+/* Гармоничная компоновка сводки по организациям */
+.org-summary-card{margin-top:18px;padding:22px 24px;min-width:0}
+.org-summary-title{display:block;margin:0 0 18px}
+.org-summary-title h3{margin:0 0 5px;font-size:17px;letter-spacing:.01em}
+.org-summary-title .chart-sub{font-size:12px;line-height:1.5}
+.org-kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 24px}
+.org-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:15px 17px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(145deg,color-mix(in srgb,var(--surf2) 92%,transparent),color-mix(in srgb,var(--surf) 80%,transparent))}
+.org-kpi-label{font-size:11px;font-weight:600;letter-spacing:.035em;color:var(--muted)}
+.org-kpi>b{font:700 27px var(--fm);line-height:1.1;color:var(--paper)}
+.org-kpi-foot{font-size:10px;color:var(--dim)}
+.org-kpi.archived{border-color:color-mix(in srgb,var(--ok) 32%,var(--line))}
+.org-kpi.archived>b{color:var(--ok)}
+.org-kpi.pending>b{color:var(--amber,var(--paper))}
+.org-method-section,.org-list-section{min-width:0}
+.org-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 11px}
+.org-section-heading>span{font-size:12px;font-weight:750;letter-spacing:.055em;text-transform:uppercase;color:var(--paper)}
+.org-section-heading>small{font-size:10px;color:var(--dim)}
+.org-method-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;padding:0 0 22px;border:0}
+.org-method-tile{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;gap:9px;min-width:0;padding:10px 12px;border:1px solid var(--line2);border-radius:9px;background:color-mix(in srgb,var(--surf2) 58%,transparent)}
+.org-method-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.org-method-label{min-width:0;font-size:11px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.org-method-tile>b,.org-method-detail>b{font:700 13px var(--fm);color:var(--paper);white-space:nowrap}
+.org-list-section{padding-top:18px;border-top:1px solid var(--line2)}
+.org-accordion-list{display:grid;gap:8px;padding:0}
+.org-accordion{min-width:0;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--surf2) 35%,transparent);transition:border-color .18s,background .18s}
+.org-accordion:hover{border-color:color-mix(in srgb,var(--steel) 42%,var(--line))}
+.org-accordion[open]{border-color:color-mix(in srgb,var(--steel) 55%,var(--line));background:color-mix(in srgb,var(--surf2) 55%,transparent)}
+.org-accordion-head{display:grid;grid-template-columns:22px minmax(180px,1fr) repeat(3,minmax(82px,104px));align-items:center;gap:12px;min-width:0;padding:13px 15px;cursor:pointer;list-style:none}
+.org-accordion-head::-webkit-details-marker{display:none}
+.org-accordion-arrow{display:grid;place-items:center;width:22px;height:22px;border:1px solid var(--line);border-radius:6px;font-size:15px;line-height:1;color:var(--muted);transform:rotate(-90deg);transition:transform .18s,color .18s,background .18s}
+.org-accordion[open] .org-accordion-arrow{transform:rotate(0);color:var(--paper);background:color-mix(in srgb,var(--steel) 18%,transparent)}
+.org-accordion-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+.org-accordion-name{display:block;width:fit-content;max-width:100%;padding:0;border:0;background:transparent;text-align:left;font:650 13px/1.4 var(--fd);color:var(--paper);cursor:pointer;overflow-wrap:anywhere}
+.org-accordion-name:hover{color:var(--steel);text-decoration:underline;text-underline-offset:3px}
+.org-accordion-main small{font-size:9px;line-height:1.35;color:var(--dim)}
+.org-accordion-stat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:7px 5px;border-left:1px solid var(--line2)}
+.org-accordion-stat b{font:700 16px var(--fm);line-height:1.1;color:var(--paper)}
+.org-accordion-stat small{font-size:9px;line-height:1.3;color:var(--dim);text-align:center}
+.org-accordion-stat.archived b{color:var(--ok)}
+.org-accordion-body{display:block;padding:14px 18px 16px 49px;border-top:1px solid var(--line2);background:color-mix(in srgb,var(--surf) 45%,transparent)}
+.org-accordion-body-title{margin:0 0 9px;font-size:10px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.org-accordion-methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:7px;min-width:0}
+.org-method-detail{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0;padding:8px 10px;border:1px solid var(--line2);border-radius:7px;background:color-mix(in srgb,var(--surf2) 50%,transparent)}
+.org-method-detail .org-method-label{font-size:10.5px}
+.org-open-registry{margin-top:13px}
+.org-open-registry span{margin-left:5px}
+@media(max-width:760px){
+ .org-summary-card{padding:16px}
+ .org-kpi-grid{grid-template-columns:1fr;gap:8px}
+ .org-kpi{display:grid;grid-template-columns:1fr auto;align-items:center;padding:11px 13px}
+ .org-kpi-label{grid-column:1;grid-row:1}
+ .org-kpi>b{grid-column:2;grid-row:1/3;font-size:23px}
+ .org-kpi-foot{grid-column:1;grid-row:2}
+ .org-method-summary{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+ .org-accordion-head{grid-template-columns:22px minmax(0,1fr) repeat(3,minmax(55px,68px));gap:6px;padding:10px 8px}
+ .org-accordion-main small{display:none}
+ .org-accordion-name{font-size:11px}
+ .org-accordion-stat{padding:6px 2px}
+ .org-accordion-stat b{font-size:13px}
+ .org-accordion-stat small{font-size:8px}
+ .org-accordion-body{padding:12px}
+ .org-accordion-methods{grid-template-columns:1fr}
+}
+@media(max-width:420px){
+ .org-accordion-head{grid-template-columns:20px minmax(0,1fr) repeat(3,minmax(45px,55px));gap:4px;padding:9px 6px}
+ .org-accordion-name{font-size:10px}
+ .org-accordion-stat b{font-size:12px}
+ .org-accordion-stat small{font-size:7px}
+}
 </style></head><body><h1>ОПИСЬ ДОКУМЕНТОВ<br>Архивное дело № ${escA(c.number)}</h1>
  <p><b>Редакция №:</b> ${r.revisionNumber}</p><p><b>Дата формирования:</b> ${escA(r.createdAt||'')}</p><p><b>Ответственный:</b> ${escA(c.responsible||'')}</p>
  <table><thead><tr><th>№</th><th>ФИО</th><th>Удостоверение</th><th>Метод</th><th>Отчёт</th><th>ID ЭДО</th></tr></thead><tbody>${tableRows}</tbody></table>
